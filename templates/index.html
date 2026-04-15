@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Assistant IA Industriel</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+        header { background: #1e3a5f; padding: 20px 40px; }
+        header h1 { font-size: 1.4rem; color: #60a5fa; }
+        header p { font-size: 0.85rem; color: #94a3b8; margin-top: 4px; }
+        .container { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+        .btn { padding: 12px 28px; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 600; margin-right: 12px; }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn:disabled { opacity: 0.5; }
+        .card { background: #1e293b; border-radius: 12px; padding: 24px; margin-top: 20px; border: 1px solid #334155; }
+        .card h2 { font-size: 0.85rem; color: #94a3b8; margin-bottom: 16px; text-transform: uppercase; }
+        .sensors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .sensor-box { background: #0f172a; border-radius: 8px; padding: 16px; text-align: center; }
+        .sensor-box .label { font-size: 0.8rem; color: #64748b; margin-bottom: 8px; }
+        .sensor-box .value { font-size: 1.8rem; font-weight: 700; color: #60a5fa; }
+        .sensor-box .unit { font-size: 0.8rem; color: #64748b; }
+        .badge-ok { background: #166534; color: #86efac; padding: 6px 16px; border-radius: 20px; font-weight: 700; }
+        .badge-anomaly { background: #7f1d1d; color: #fca5a5; padding: 6px 16px; border-radius: 20px; font-weight: 700; }
+        .diagnostic-text { line-height: 1.8; color: #cbd5e1; white-space: pre-wrap; }
+        .hidden { display: none; }
+        .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-right: 8px; }
+        .status { color: #64748b; font-size: 0.9rem; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🏭 Assistant IA Industriel</h1>
+        <p>Surveillance prédictive · Groq / Llama3 · Isolation Forest</p>
+    </header>
+
+    <div class="container">
+        <div class="status">
+            <span class="dot"></span>Modèle ML actif · FastAPI running
+        </div>
+
+        <div>
+            <button class="btn btn-primary" onclick="analyze(false)" id="btn-normal">🔍 Analyser capteurs</button>
+            <button class="btn btn-danger" onclick="analyze(true)" id="btn-anomaly">⚠️ Simuler anomalie</button>
+        </div>
+
+        <div id="results" class="hidden">
+            <div class="card">
+                <h2>📡 Données Capteurs</h2>
+                <div class="sensors">
+                    <div class="sensor-box">
+                        <div class="label">Température</div>
+                        <div class="value" id="temp">--</div>
+                        <div class="unit">°C</div>
+                    </div>
+                    <div class="sensor-box">
+                        <div class="label">Vibration</div>
+                        <div class="value" id="vib">--</div>
+                        <div class="unit">mm/s</div>
+                    </div>
+                    <div class="sensor-box">
+                        <div class="label">Pression</div>
+                        <div class="value" id="pres">--</div>
+                        <div class="unit">bar</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🤖 Détection ML — Isolation Forest</h2>
+                <span id="badge-status"></span>
+                <span style="color:#64748b; font-size:0.9rem; margin-left:12px;">Score : <span id="score">--</span></span>
+            </div>
+
+            <div class="card">
+                <h2>🧠 Diagnostic IA — Llama3</h2>
+                <div class="diagnostic-text" id="diagnostic"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function analyze(forceAnomaly) {
+            document.getElementById('btn-normal').disabled = true;
+            document.getElementById('btn-anomaly').disabled = true;
+            document.getElementById('results').classList.remove('hidden');
+            document.getElementById('diagnostic').innerHTML = '⏳ Analyse IA en cours...';
+
+            try {
+                const res = await fetch('/analyze?force_anomaly=' + forceAnomaly);
+                const data = await res.json();
+
+                document.getElementById('temp').textContent = data.sensor_data.temperature;
+                document.getElementById('vib').textContent = data.sensor_data.vibration;
+                document.getElementById('pres').textContent = data.sensor_data.pressure;
+
+                const badge = document.getElementById('badge-status');
+                if (data.anomaly_result.is_anomaly) {
+                    badge.innerHTML = '<span class="badge-anomaly">⚠️ ANOMALIE DÉTECTÉE</span>';
+                } else {
+                    badge.innerHTML = '<span class="badge-ok">✅ NORMAL</span>';
+                }
+                document.getElementById('score').textContent = data.anomaly_result.anomaly_score;
+                document.getElementById('diagnostic').textContent = data.diagnostic;
+
+            } catch(e) {
+                document.getElementById('diagnostic').textContent = 'Erreur : ' + e.message;
+            }
+
+            document.getElementById('btn-normal').disabled = false;
+            document.getElementById('btn-anomaly').disabled = false;
+        }
+    </script>
+</body>
+</html>
